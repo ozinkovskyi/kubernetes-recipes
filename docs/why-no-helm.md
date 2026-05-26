@@ -25,3 +25,7 @@ Two reasons:
 ## Compromise
 
 For each recipe here, our internal Helm charts library has a parallel template. When this repo's recipe pattern hardens enough that I want it everywhere, I port it to a Helm chart. The recipe stays here as documentation; the Helm chart becomes the deployment.
+
+## Pod Security Standards (planned)
+
+Add a recipe showing the namespace label pattern for enforcing Pod Security Standards (restricted profile). Today only securityContext is documented. Tracked in #issues TODO list.
