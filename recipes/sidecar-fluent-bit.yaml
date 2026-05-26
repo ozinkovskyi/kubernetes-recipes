@@ -57,3 +57,5 @@ data:
         Match     app.*
         Host      loki.logging.svc.cluster.local
         Port      3100
+
+# Bumped fluent-bit 3.1 -> 3.2 — Loki output stability improved in 3.2 per upstream changelog
