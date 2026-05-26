@@ -1,0 +1,59 @@
+# Fluent Bit sidecar that tails the app's log file and ships to Loki.
+# Use when you don't want the main container to handle log routing.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-with-log-sidecar
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: app-with-log-sidecar }
+  template:
+    metadata:
+      labels: { app: app-with-log-sidecar }
+    spec:
+      volumes:
+        - name: app-logs
+          emptyDir: {}
+        - name: fluent-bit-config
+          configMap:
+            name: fluent-bit-config
+      containers:
+        - name: app
+          image: example/app:1.0.0
+          volumeMounts:
+            - name: app-logs
+              mountPath: /var/log/app
+          env:
+            - name: LOG_FILE
+              value: /var/log/app/app.log
+        - name: fluent-bit
+          image: fluent/fluent-bit:3.2
+          volumeMounts:
+            - name: app-logs
+              mountPath: /var/log/app
+              readOnly: true
+            - name: fluent-bit-config
+              mountPath: /fluent-bit/etc
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { cpu: 200m, memory: 128Mi }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluent-bit-config
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+        Flush     5
+        Log_Level info
+    [INPUT]
+        Name      tail
+        Path      /var/log/app/*.log
+        Tag       app.*
+    [OUTPUT]
+        Name      loki
+        Match     app.*
+        Host      loki.logging.svc.cluster.local
+        Port      3100

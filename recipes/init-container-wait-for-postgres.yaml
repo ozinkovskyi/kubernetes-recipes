@@ -1,0 +1,33 @@
+# Init container that blocks pod startup until Postgres is reachable.
+# Cheap and effective — no need for a "wait-for-it" wrapper in the app.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-waiting-for-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: app-waiting-for-db }
+  template:
+    metadata:
+      labels: { app: app-waiting-for-db }
+    spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z -w 1 ${PG_HOST} ${PG_PORT}; do
+                echo "waiting for ${PG_HOST}:${PG_PORT}..."
+                sleep 2
+              done
+          env:
+            - name: PG_HOST
+              value: postgres.db.svc.cluster.local
+            - name: PG_PORT
+              value: "5432"
+      containers:
+        - name: app
+          image: example/app:1.0.0

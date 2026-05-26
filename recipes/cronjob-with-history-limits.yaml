@@ -1,0 +1,32 @@
+# CronJob that doesn't fill etcd with completed pods.
+# Default history limits are 3 successful + 1 failed, but defaults
+# aren't enforced unless you set them explicitly in older clusters.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup-job
+spec:
+  schedule: "0 3 * * *"  # 03:00 UTC daily
+  timeZone: "Etc/UTC"
+
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+
+  # If the previous run is still going, skip this trigger
+  concurrencyPolicy: Forbid
+
+  # If the controller fell behind, skip more than 60s late triggers
+  startingDeadlineSeconds: 60
+
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800  # kill jobs that run > 30 min
+      backoffLimit: 2              # retry up to 2× on failure
+      ttlSecondsAfterFinished: 3600  # delete the job 1h after completion
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: example/cleanup:1.0.0
+              command: ["./cleanup.sh"]

@@ -1,0 +1,22 @@
+# PDB for a stateless 3-replica deployment.
+# `minAvailable: 2` means voluntary disruptions can take at most one pod down.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: example-app-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: example-app
+---
+# PDB for a 5-replica stateful workload — by percentage so it scales.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: stateful-set-pdb
+spec:
+  maxUnavailable: "20%"
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stateful-thing
